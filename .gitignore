@@ -1,0 +1,5 @@
+node_modules/
+__pycache__/
+*.pyc
+# Local training candidates
+ai-model-next.json

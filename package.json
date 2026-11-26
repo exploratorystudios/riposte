@@ -1,0 +1,19 @@
+{
+  "name": "riposte",
+  "version": "1.0.0",
+  "description": "RIPOSTE — a two-player blade duel, playable over your local network or as a static site (GitHub Pages).",
+  "type": "module",
+  "main": "server.js",
+  "scripts": {
+    "start": "node server.js",
+    "serve-static": "python3 -m http.server 8080 --directory public",
+    "train-ai": "python3 train_ai.py",
+    "train-ai-2deck": "python3 train_ai.py --decks 2 --init-model public/ai-model.json",
+    "benchmark-ai": "python3 benchmark_ai.py public/ai-model.json",
+    "benchmark-ai-2deck": "python3 benchmark_ai.py public/ai-model-2deck.json"
+  },
+  "dependencies": {
+    "express": "^4.19.2",
+    "ws": "^8.18.0"
+  }
+}

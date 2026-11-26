@@ -1,0 +1,246 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
+  <title>RIPOSTE — a blade duel</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Cinzel:wght@500;700;900&family=Cormorant+Garamond:ital,wght@0,500;0,600;1,500&display=swap" rel="stylesheet" />
+  <link rel="stylesheet" href="style.css" />
+</head>
+<body>
+  <!-- Animated WebGL backdrop -->
+  <canvas id="bg-canvas"></canvas>
+
+  <!-- Fullscreen toggle (all screens) -->
+  <button id="btn-fullscreen" class="fs-btn" title="Toggle fullscreen" aria-label="Toggle fullscreen"></button>
+
+  <!-- Shared SVG gradients for card art -->
+  <svg width="0" height="0" style="position:absolute" aria-hidden="true">
+    <defs>
+      <linearGradient id="jgrad" x1="0" y1="0" x2="0" y2="1">
+        <stop offset="0" stop-color="#fff3d4" />
+        <stop offset="0.55" stop-color="#e6c060" />
+        <stop offset="1" stop-color="#a9802f" />
+      </linearGradient>
+    </defs>
+  </svg>
+
+  <!-- ================= HOME ================= -->
+  <section id="screen-home" class="screen active">
+    <div class="home-inner">
+      <h1 class="title">RIPOSTE</h1>
+      <p class="subtitle">a two&#8209;player blade duel</p>
+
+      <div class="home-actions">
+        <button id="btn-create" class="btn btn-primary">Create a duel</button>
+        <button id="btn-ai" class="btn btn-ai">Challenge the neural AI</button>
+        <div class="divider"><span>or</span></div>
+        <form id="join-form" class="join-form" autocomplete="off">
+          <input id="join-code" class="code-input" maxlength="4" placeholder="CODE" inputmode="text" />
+          <button type="submit" class="btn btn-join">Join</button>
+        </form>
+        <p id="home-error" class="error-msg"></p>
+      </div>
+
+      <button id="btn-rules" class="link-btn">How to play</button>
+    </div>
+  </section>
+
+  <!-- ================= LOBBY ================= -->
+  <section id="screen-lobby" class="screen">
+    <div class="lobby-inner">
+      <p class="lobby-label">Your room code</p>
+      <div id="lobby-code" class="lobby-code">----</div>
+      <button id="btn-copy" class="link-btn">Copy code</button>
+      <p class="lobby-hint">Share this with your opponent. The duel begins the moment they join.</p>
+      <div id="lobby-settings" class="lobby-settings"></div>
+      <div class="spinner"></div>
+      <p id="lobby-status" class="lobby-status">Waiting for a challenger…</p>
+      <button id="btn-quit-lobby" class="link-btn quit-link">← Leave room</button>
+    </div>
+  </section>
+
+  <!-- ================= GAME ================= -->
+  <section id="screen-game" class="screen">
+    <button id="btn-quit-game" class="quit-btn" title="Leave duel">✕</button>
+    <!-- Opponent -->
+    <div class="player-zone opponent">
+      <div class="player-meta">
+        <div class="vigor-block">
+          <span class="vigor-name" id="opp-name">Opponent</span>
+          <div class="vigor-bar"><div class="vigor-fill opp" id="opp-vigor-fill"></div>
+            <span class="vigor-num" id="opp-vigor">15</span>
+          </div>
+        </div>
+        <div class="pile-info">
+          <span class="pile" title="Cards in hand">✋ <b id="opp-hand">5</b></span>
+          <span class="pile" title="Discard">♺ <b id="opp-discard">0</b></span>
+          <span class="conn-dot" id="opp-conn" title="connection"></span>
+        </div>
+      </div>
+      <div class="hand-area opp-area">
+        <div class="deck opp-deck" id="opp-deck"><span class="deck-count" id="opp-draw">22</span></div>
+        <div class="opp-hand-row" id="opp-hand-row"></div>
+      </div>
+    </div>
+
+    <!-- Battlefield -->
+    <div class="battlefield" id="battlefield">
+      <canvas id="clash-canvas"></canvas>
+      <div class="played-slot opp-slot" id="played-opp"></div>
+      <div class="versus" id="round-banner">Round 1</div>
+      <div class="played-slot you-slot" id="played-you"></div>
+      <div class="status-line" id="status-line">Choose your card.</div>
+    </div>
+
+    <!-- You -->
+    <div class="player-zone you">
+      <div class="player-meta">
+        <div class="vigor-block">
+          <span class="vigor-name">You</span>
+          <div class="vigor-bar"><div class="vigor-fill you" id="you-vigor-fill"></div>
+            <span class="vigor-num" id="you-vigor">15</span>
+          </div>
+        </div>
+        <div class="pile-info">
+          <span class="pile" title="Discard">♺ <b id="you-discard">0</b></span>
+        </div>
+      </div>
+      <div class="hand-area you-area">
+        <div class="your-hand" id="your-hand"></div>
+        <div class="deck you-deck" id="you-deck"><span class="deck-count" id="you-draw">22</span></div>
+      </div>
+    </div>
+  </section>
+
+  <!-- ================= JOKER MODAL ================= -->
+  <div id="joker-modal" class="modal-overlay">
+    <div class="modal joker-modal">
+      <h2>Your Joker</h2>
+      <p>You've revealed the Joker. Your opponent played:</p>
+      <div class="opp-card-preview" id="joker-opp-card"></div>
+      <p class="joker-q">Declare it as…</p>
+      <div class="joker-type-toggle">
+        <button class="jt-btn active" data-type="strike">⚔ Strike</button>
+        <button class="jt-btn" data-type="guard">🛡 Guard</button>
+      </div>
+      <div class="joker-value">
+        <label>Value</label>
+        <div class="value-grid" id="joker-values"></div>
+      </div>
+      <button id="joker-confirm" class="btn btn-primary">Reveal!</button>
+    </div>
+  </div>
+
+  <!-- ================= GAME OVER MODAL ================= -->
+  <div id="gameover-modal" class="modal-overlay">
+    <div class="modal gameover-modal">
+      <h2 id="gameover-title">Victory</h2>
+      <p id="gameover-sub"></p>
+      <div class="gameover-actions">
+        <button id="btn-rematch" class="btn btn-primary">Rematch</button>
+        <button id="btn-leave" class="btn">Leave</button>
+      </div>
+      <p id="rematch-status" class="lobby-status"></p>
+    </div>
+  </div>
+
+  <!-- ================= CREATE / ROOM SETTINGS MODAL ================= -->
+  <div id="create-modal" class="modal-overlay">
+    <div class="modal settings-modal">
+      <h2 id="create-title">New Duel</h2>
+      <p class="settings-sub" id="create-sub">Set the house rules, then create your room.</p>
+
+      <div class="setting-row">
+        <div class="setting-label">
+          <span>Starting Vigor</span>
+          <span class="setting-val" id="set-vigor-val">15</span>
+        </div>
+        <input type="range" id="set-vigor" min="12" max="50" step="1" value="15" />
+        <div class="setting-hint">12 = brutal &amp; fast · 15 = standard · 20+ = long duel · 50 = marathon</div>
+      </div>
+
+      <div class="setting-row">
+        <div class="setting-label">
+          <span>Hand size</span>
+          <span class="setting-val" id="set-hand-val">5</span>
+        </div>
+        <input type="range" id="set-hand" min="4" max="7" step="1" value="5" />
+        <div class="setting-hint">Cards held each round (more = more options)</div>
+      </div>
+
+      <div class="setting-row">
+        <div class="setting-label">
+          <span>Fatigue penalty</span>
+          <span class="setting-val" id="set-fatigue-val">2</span>
+        </div>
+        <input type="range" id="set-fatigue" min="0" max="5" step="1" value="2" />
+        <div class="setting-hint">Vigor lost when your draw pile reshuffles (0 = off)</div>
+      </div>
+
+      <label class="setting-check">
+        <input type="checkbox" id="set-two-decks" />
+        <span class="checkbox-box"></span>
+        <span class="check-text">
+          <b>Two-deck mode</b>
+          <small>Each player shuffles two full decks together. Off = classic one-deck game.</small>
+        </span>
+      </label>
+
+      <label class="setting-check">
+        <input type="checkbox" id="set-jokers" checked />
+        <span class="checkbox-box"></span>
+        <span class="check-text">
+          <b>Include Jokers</b>
+          <small>Each player holds one Joker per deck. Off = a purer, tighter game.</small>
+        </span>
+      </label>
+
+      <div class="gameover-actions">
+        <button id="create-confirm" class="btn btn-primary">Create room</button>
+        <button id="create-cancel" class="btn">Cancel</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- ================= LEAVE CONFIRM MODAL ================= -->
+  <div id="leave-modal" class="modal-overlay">
+    <div class="modal leave-modal">
+      <h2>Leave the duel?</h2>
+      <p>You'll return to the home screen and your opponent will be notified.</p>
+      <div class="gameover-actions">
+        <button id="leave-confirm" class="btn btn-primary">Leave</button>
+        <button id="leave-cancel" class="btn">Stay</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- ================= RULES MODAL ================= -->
+  <div id="rules-modal" class="modal-overlay">
+    <div class="modal rules-modal">
+      <h2>How to play</h2>
+      <div class="rules-body">
+        <p><b>The duel.</b> Each round both players secretly pick one card and reveal at the same time. No turns — you're always reading each other.</p>
+        <p><b>Your cards.</b> <span class="ink-red">Red = Strikes</span> (your blade). <span class="ink-black">Black = Guards</span> (your shield). Values run A(1) → K(13). You also hold one <span class="ink-gold">Joker</span>.</p>
+        <table class="rules-table">
+          <tr><th>Clash</th><th>Result</th></tr>
+          <tr><td>Strike vs Strike</td><td>Both bleed — each takes the <i>opponent's</i> strike value.</td></tr>
+          <tr><td>Strike &gt; Guard</td><td>Guarder takes Strike − Guard.</td></tr>
+          <tr><td>Guard ≥ Strike</td><td><b class="ink-gold">Riposte!</b> Striker takes Guard − Strike.</td></tr>
+          <tr><td>Guard vs Guard</td><td>Nothing — both cards wasted.</td></tr>
+        </table>
+        <p><b>The Riposte</b> is the heart of it: a big guard punishes a small strike. But if you both guard, you burned a great card for nothing.</p>
+        <p><b>Joker.</b> After seeing your opponent's card, declare your Joker as a Strike or Guard of any value 1–13. One per duel.</p>
+        <p><b>Fatigue.</b> When your draw pile runs out it reshuffles and you lose 2 Vigor — turtling bleeds you anyway.</p>
+        <p><b>Winning.</b> Drop your opponent to 0 Vigor. Start: 15.</p>
+      </div>
+      <button id="rules-close" class="btn btn-primary">Got it</button>
+    </div>
+  </div>
+
+  <script src="clash.js"></script>
+  <script src="game.js"></script>
+</body>
+</html>
