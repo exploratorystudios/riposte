@@ -1,5 +1,7 @@
 # Riposte
 
+**[▶ Play Riposte in your browser](https://exploratorystudios.github.io/riposte/)**: challenge the neural AI, or create a duel and send a friend the 4-letter code. Nothing to install.
+
 Riposte is a simultaneous-action card duel for two people or one person
 against a neural opponent. It runs two ways from the same code:
 
